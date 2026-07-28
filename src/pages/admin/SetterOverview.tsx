@@ -22,7 +22,7 @@ import {
   sumBy,
   todayISO,
 } from "../../lib/metrics";
-import type { EodReport } from "../../lib/eodFields";
+import type { SetterEodReport } from "../../lib/setterEodFields";
 import { Button, DateRange, Kpi, Panel, Select } from "../../components/ui";
 
 const CHANNELS = [
@@ -56,12 +56,12 @@ const CHANNELS = [
   },
 ] as const;
 
-export default function Overview() {
+export default function SetterOverview() {
   const [from, setFrom] = useState(daysAgoISO(13));
   const [to, setTo] = useState(todayISO());
   const [setterName, setSetterName] = useState("all");
   const [setters, setSetters] = useState<string[]>([]);
-  const [allReports, setAllReports] = useState<EodReport[]>([]);
+  const [allReports, setAllReports] = useState<SetterEodReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -106,7 +106,7 @@ export default function Overview() {
     [allReports, setterName]
   );
 
-  const bookedTotal = (r: EodReport) =>
+  const bookedTotal = (r: SetterEodReport) =>
     Number(r.meetings_booked_dials ?? 0) +
     Number(r.meetings_booked_email ?? 0) +
     Number(r.meetings_booked_linkedin ?? 0) +

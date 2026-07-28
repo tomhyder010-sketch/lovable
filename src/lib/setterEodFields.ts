@@ -1,5 +1,5 @@
-// Metric columns on the eod_reports table, in display order.
-export const EOD_FIELDS: [key: string, label: string][] = [
+// Metric columns on the Reports sheet, in display order.
+export const SETTER_EOD_FIELDS: [key: string, label: string][] = [
   // Dials
   ["dials_made", "Dials made"],
   ["pickups", "Dials answered"],
@@ -27,7 +27,7 @@ export const EOD_FIELDS: [key: string, label: string][] = [
   ["misc_meetings_booked", "Meetings booked"],
 ];
 
-export const EOD_SECTIONS: { title: string; keys: string[] }[] = [
+export const SETTER_EOD_SECTIONS: { title: string; keys: string[] }[] = [
   {
     title: "Dials",
     keys: [
@@ -71,11 +71,11 @@ export const EOD_SECTIONS: { title: string; keys: string[] }[] = [
   },
 ];
 
-export const emptyMetrics = (): Record<string, number> =>
-  Object.fromEntries(EOD_FIELDS.map(([key]) => [key, 0]));
+export const emptySetterMetrics = (): Record<string, number> =>
+  Object.fromEntries(SETTER_EOD_FIELDS.map(([key]) => [key, 0]));
 
 // One row per setter per day, keyed by (setter_name, report_date).
-export type EodReport = Record<string, number> & {
+export type SetterEodReport = Record<string, number> & {
   setter_name: string;
   report_date: string;
   hours_worked: number;

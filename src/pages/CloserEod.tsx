@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { fetchAll, isConfigured, submitReport } from "../lib/api";
-import { pct, todayISO } from "../lib/metrics";
+import { fmtUsd, pct, todayISO } from "../lib/metrics";
 import {
-  EOD_FIELDS,
-  EOD_SECTIONS,
-  emptyMetrics,
-  type EodReport,
-} from "../lib/eodFields";
+  CLOSER_EOD_FIELDS,
+  CLOSER_EOD_SECTIONS,
+  emptyCloserMetrics,
+  type CloserEodReport,
+} from "../lib/closerEodFields";
 import {
   Button,
   Counter,
@@ -18,15 +18,17 @@ import {
 } from "../components/ui";
 
 const labelFor = (key: string) =>
-  EOD_FIELDS.find(([k]) => k === key)?.[1] ?? key;
+  CLOSER_EOD_FIELDS.find(([k]) => k === key)?.[1] ?? key;
 
-export default function Eod() {
-  const [setters, setSetters] = useState<string[]>([]);
-  const [reports, setReports] = useState<EodReport[]>([]);
-  const [setterName, setSetterName] = useState("");
+export default function CloserEod() {
+  const [closers, setClosers] = useState<string[]>([]);
+  const [reports, setReports] = useState<CloserEodReport[]>([]);
+  const [closerName, setCloserName] = useState("");
   const [date, setDate] = useState(todayISO());
   const [hours, setHours] = useState(8);
-  const [metrics, setMetrics] = useState<Record<string, number>>(emptyMetrics());
+  const [metrics, setMetrics] = useState<Record<string, number>>(
+    emptyCloserMetrics()
+  );
   const [notes, setNotes] = useState("");
   const [objections, setObjections] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -37,8 +39,8 @@ export default function Eod() {
     if (!isConfigured()) return;
     fetchAll()
       .then((data) => {
-        setSetters(data.setters);
-        setReports(data.reports);
+        setClosers(data.closers);
+        setReports(data.closerReports);
       })
       .catch((e) => setLoadError(String(e.message || e)));
   }, []);
@@ -46,16 +48,18 @@ export default function Eod() {
   const existing = useMemo(
     () =>
       reports.find(
-        (r) => r.setter_name === setterName && r.report_date === date
+        (r) => r.closer_name === closerName && r.report_date === date
       ) ?? null,
-    [reports, setterName, date]
+    [reports, closerName, date]
   );
 
   const loadExisting = () => {
     if (!existing) return;
     setHours(Number(existing.hours_worked ?? 0));
     const loaded: Record<string, number> = {};
-    EOD_FIELDS.forEach(([key]) => (loaded[key] = Number(existing[key] ?? 0)));
+    CLOSER_EOD_FIELDS.forEach(
+      ([key]) => (loaded[key] = Number(existing[key] ?? 0))
+    );
     setMetrics(loaded);
     setNotes(existing.notes ?? "");
     setObjections(existing.objections_heard ?? "");
@@ -64,18 +68,11 @@ export default function Eod() {
 
   const rates = useMemo(
     () => ({
-      answer: pct(metrics.pickups, metrics.dials_made),
-      dialBooking: pct(metrics.meetings_booked_dials, metrics.meetings_proposed),
-      emailBooking: pct(
-        metrics.meetings_booked_email,
-        metrics.email_meetings_proposed
-      ),
-      liAccept: pct(metrics.li_accepts, metrics.li_connection_requests),
-      totalBooked:
-        metrics.meetings_booked_dials +
-        metrics.meetings_booked_email +
-        metrics.meetings_booked_linkedin +
-        metrics.misc_meetings_booked,
+      showRate: pct(metrics.meetings_held, metrics.meetings_scheduled),
+      qualificationRate: pct(metrics.qualified_calls, metrics.meetings_held),
+      offerRate: pct(metrics.offers_made, metrics.qualified_calls),
+      closeRate: pct(metrics.deals_closed, metrics.offers_made),
+      cashCollected: fmtUsd(metrics.cash_collected),
     }),
     [metrics]
   );
@@ -85,14 +82,15 @@ export default function Eod() {
       toast.error("Backend not connected yet — ask Tom.");
       return;
     }
-    if (!setterName) {
-      toast.error("Pick a setter");
+    if (!closerName) {
+      toast.error("Pick a closer");
       return;
     }
     setSaving(true);
     try {
       await submitReport({
-        setter_name: setterName,
+        report_type: "closer",
+        closer_name: closerName,
         report_date: date,
         hours_worked: hours,
         notes: notes || "",
@@ -114,9 +112,9 @@ export default function Eod() {
         <div className="text-xs uppercase tracking-widest text-primary">
           Systemised Scaling
         </div>
-        <h1 className="mt-2 text-2xl font-semibold">Setter EOD report</h1>
+        <h1 className="mt-2 text-2xl font-semibold">Closer EOD report</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Log your day's outreach activity.
+          Log your day's calls, qualification, and closes.
         </p>
 
         {!isConfigured() && (
@@ -133,21 +131,21 @@ export default function Eod() {
 
         <div className="mt-6 grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>Setter</Label>
+            <Label>Closer</Label>
             <Select
-              value={setterName}
-              onChange={(e) => setSetterName(e.target.value)}
+              value={closerName}
+              onChange={(e) => setCloserName(e.target.value)}
             >
               <option value="" disabled>
-                Pick a setter
+                Pick a closer
               </option>
-              {setters.map((name) => (
+              {closers.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
               ))}
-              {setters.length === 0 && (
-                <option disabled>No setters yet — ask Tom</option>
+              {closers.length === 0 && (
+                <option disabled>No closers yet — ask Tom</option>
               )}
             </Select>
           </div>
@@ -173,7 +171,7 @@ export default function Eod() {
           </div>
           {existing && (
             <div className="flex items-center justify-between rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm sm:col-span-2">
-              <span>A report already exists for this setter and day.</span>
+              <span>A report already exists for this closer and day.</span>
               <Button variant="outline" size="sm" onClick={loadExisting}>
                 Load &amp; edit
               </Button>
@@ -181,7 +179,7 @@ export default function Eod() {
           )}
         </div>
 
-        {EOD_SECTIONS.map((section) => (
+        {CLOSER_EOD_SECTIONS.map((section) => (
           <section
             key={section.title}
             className="mt-6 rounded-lg border border-border bg-card p-4"
@@ -243,11 +241,11 @@ export default function Eod() {
             <div className="mt-3 grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
               {(
                 [
-                  ["Pickup rate", rates.answer],
-                  ["Dial booking", rates.dialBooking],
-                  ["Email booking", rates.emailBooking],
-                  ["LI accept", rates.liAccept],
-                  ["Booked total", rates.totalBooked],
+                  ["Show rate", rates.showRate],
+                  ["Qualification rate", rates.qualificationRate],
+                  ["Offer rate", rates.offerRate],
+                  ["Close rate", rates.closeRate],
+                  ["Cash collected", rates.cashCollected],
                 ] as const
               ).map(([label, value]) => (
                 <div key={label} className="rounded-md bg-background/60 p-3">

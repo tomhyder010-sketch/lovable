@@ -1,9 +1,15 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ClipboardList, PhoneOutgoing } from "lucide-react";
-import { DASHBOARD_PATH } from "../../lib/paths";
+import { ClipboardList, HandCoins, PhoneOutgoing } from "lucide-react";
+import { CLOSER_FORM_PATH, DASHBOARD_PATH } from "../../lib/paths";
 
 const NAV = [
   { to: DASHBOARD_PATH, label: "Setter Analytics", icon: PhoneOutgoing },
+  { to: `${DASHBOARD_PATH}/closers`, label: "Closer Analytics", icon: HandCoins },
+];
+
+const FORM_LINKS = [
+  { to: "/", label: "Setter EOD form" },
+  { to: CLOSER_FORM_PATH, label: "Closer EOD form" },
 ];
 
 export default function AdminLayout() {
@@ -35,12 +41,16 @@ export default function AdminLayout() {
               </Link>
             );
           })}
-          <Link
-            to="/"
-            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition hover:bg-sidebar-accent/60"
-          >
-            <ClipboardList className="h-4 w-4" /> EOD form
-          </Link>
+          <div className="my-2 border-t border-sidebar-border" />
+          {FORM_LINKS.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition hover:bg-sidebar-accent/60"
+            >
+              <ClipboardList className="h-4 w-4" /> {item.label}
+            </Link>
+          ))}
         </nav>
       </aside>
       <main className="min-w-0 flex-1">

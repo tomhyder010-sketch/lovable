@@ -1,11 +1,11 @@
 # Setter Dashboard
 
-EOD report tracker for appointment setters, in Systemised Scaling branding
-(theme lifted from www.systemised-scaling.com). Self-owned static site (free
-to host) storing every report in a **Google Sheet** Tom owns. No Lovable, no
-Supabase, no logins.
+EOD report tracker for appointment setters and closers, in Systemised Scaling
+branding (theme lifted from www.systemised-scaling.com). Self-owned static
+site (free to host) storing every report in a **Google Sheet** Tom owns. No
+Lovable, no Supabase, no logins.
 
-## The two links
+## The links
 
 - **`/`** (site root) — the setter's form (share this one). Sections:
   - **Dials:** dials made, dials answered, meetings proposed, meetings booked (dials)
@@ -15,16 +15,27 @@ Supabase, no logins.
   - **Miscellaneous:** messages sent, dials made, meetings proposed, meetings booked
   - Notes + objections heard. One report per setter per day — resubmitting
     the same day updates the row instead of duplicating it.
-- **`/#/hq-ss-2417`** — Tom's analytics dashboard (path defined in
-  [`src/lib/paths.ts`](src/lib/paths.ts)): KPIs, a Rates panel (pickup rate,
-  proposed rate, booking rate, email booking, LI accept rate, hiring
-  application rate), meetings-booked-per-day chart stacked by channel,
-  channel breakdown, hiring funnel, recent reports. Filter by setter and
-  date range.
+- **`/#/closer`** — the closer's form (share this one with closers). Sections:
+  - **Calls:** meetings scheduled, meetings held (shows), no-shows / rescheduled
+  - **Qualification:** calls qualified
+  - **Offer & Close:** offers made, deals closed, cash collected
+  - Notes + objections heard. Same upsert behavior as the setter form (one
+    report per closer per day).
+- **`/#/hq-ss-2417`** — Tom's analytics (path defined in
+  [`src/lib/paths.ts`](src/lib/paths.ts)), with two views in the sidebar:
+  - **Setter Analytics:** KPIs, a Rates panel (pickup rate, proposed rate,
+    booking rate, email booking, LI accept rate, hiring application rate),
+    meetings-booked-per-day chart stacked by channel, channel breakdown,
+    hiring funnel, recent reports.
+  - **Closer Analytics:** KPIs, a Rates panel (show rate, qualification
+    rate, offer rate, close rate), a monthly cash-collected projection,
+    cash-collected-per-day chart, funnel (scheduled → held → qualified →
+    offers → closed), recent reports.
+  - Both views filter by setter/closer and date range.
 
 There's no login. The dashboard is hidden only by its unguessable URL and
-nothing on the setter-facing form links to it — keep that URL private. Any
-unknown path falls back to the form.
+nothing on the setter/closer-facing forms links to it — keep that URL
+private. Any unknown path falls back to the setter form.
 
 ## Backend (already set up)
 
@@ -34,17 +45,22 @@ The "database" is Tom's "Setter EOD Reports" Google Sheet with
 Anyone). The `/exec` URL is baked into `API_URL` in
 [`src/lib/api.ts`](src/lib/api.ts).
 
-The script auto-creates two tabs: **Reports** (one row per setter per day;
-resubmits update the row) and **Setters** — names typed in column A of the
-Setters tab appear in the form's dropdown. All data lives in the Sheet.
+The script auto-creates four tabs: **Reports** / **Setters** (setter form
+data + dropdown names) and **CloserReports** / **Closers** (closer form data
++ dropdown names, same upsert-per-day behavior). All data lives in the
+Sheet.
 
 If Code.gs changes, re-paste it in Apps Script and **Deploy → Manage
 deployments → edit (pencil) → Version: New version** so the same /exec URL
 keeps working.
 
-To change the metrics later, update `EOD_FIELDS`/`EOD_SECTIONS` in
-[`src/lib/eodFields.ts`](src/lib/eodFields.ts) and `METRIC_KEYS` in
-`Code.gs` (new columns are appended to the Reports tab header).
+To change the setter metrics later, update `SETTER_EOD_FIELDS`/
+`SETTER_EOD_SECTIONS` in [`src/lib/setterEodFields.ts`](src/lib/setterEodFields.ts)
+and `METRIC_KEYS` in `Code.gs`. To change the closer metrics, update
+`CLOSER_EOD_FIELDS`/`CLOSER_EOD_SECTIONS` in
+[`src/lib/closerEodFields.ts`](src/lib/closerEodFields.ts) and
+`CLOSER_METRIC_KEYS` in `Code.gs` (new columns are appended to the
+respective sheet's header).
 
 ## Run locally
 

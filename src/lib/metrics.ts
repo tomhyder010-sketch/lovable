@@ -4,6 +4,9 @@ export const pct = (num: number, den: number) =>
 export const fmtNum = (n: number | null | undefined) =>
   Number(n ?? 0).toLocaleString();
 
+export const fmtUsd = (n: number | null | undefined) =>
+  "$" + Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export const daysAgoISO = (days: number) => {

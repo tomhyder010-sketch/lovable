@@ -1,4 +1,5 @@
-import type { EodReport } from "./eodFields";
+import type { SetterEodReport } from "./setterEodFields";
+import type { CloserEodReport } from "./closerEodFields";
 
 // The Google Apps Script web-app URL (ends in /exec) — the script lives in
 // Tom's "Setter EOD Reports" Google Sheet; see ../apps-script/.
@@ -12,7 +13,12 @@ export const apiUrl = (): string =>
 
 export const isConfigured = () => apiUrl() !== "";
 
-export type AllData = { setters: string[]; reports: EodReport[] };
+export type AllData = {
+  setters: string[];
+  reports: SetterEodReport[];
+  closers: string[];
+  closerReports: CloserEodReport[];
+};
 
 // Google Sheets turns date strings into Date cells, which come back as long
 // strings like "Sat Jan 01 2000 00:00:00 GMT+0000 (…)". Normalize to
@@ -34,15 +40,28 @@ export async function fetchAll(): Promise<AllData> {
   if (!res.ok) throw new Error(`Backend returned ${res.status}`);
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Backend error");
-  const reports = (data.reports ?? []).map((r: EodReport) => ({
+  const reports = (data.reports ?? []).map((r: SetterEodReport) => ({
     ...r,
     report_date: toISODate(r.report_date),
   }));
-  return { setters: data.setters ?? [], reports };
+  const closerReports = (data.closerReports ?? []).map(
+    (r: CloserEodReport) => ({
+      ...r,
+      report_date: toISODate(r.report_date),
+    })
+  );
+  return {
+    setters: data.setters ?? [],
+    reports,
+    closers: data.closers ?? [],
+    closerReports,
+  };
 }
 
 // Content-type is deliberately text/plain: it keeps the request "simple" so
 // the browser skips the CORS preflight that Apps Script can't answer.
+// `report_type` tells the backend which sheet ("Reports" vs "CloserReports")
+// to upsert into — see Code.gs doPost.
 export async function submitReport(
   payload: Record<string, unknown>
 ): Promise<void> {
