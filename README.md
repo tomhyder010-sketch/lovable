@@ -18,7 +18,8 @@ Lovable, no Supabase, no logins.
 - **`/#/closer`** — the closer's form (share this one with closers). Sections:
   - **Calls:** meetings scheduled, meetings held (shows), no-shows / rescheduled
   - **Qualification:** calls qualified
-  - **Offer & Close:** offers made, deals closed, cash collected
+  - **Offer & Close:** offers made, deals closed, cash collected, cash
+    collected (installments), upsell cash collected
   - Notes + objections heard. Same upsert behavior as the setter form (one
     report per closer per day).
 - **`/#/hq-ss-2417`** — Tom's analytics (path defined in
@@ -28,9 +29,10 @@ Lovable, no Supabase, no logins.
     meetings-booked-per-day chart stacked by channel, channel breakdown,
     hiring funnel, recent reports.
   - **Closer Analytics:** KPIs, a Rates panel (show rate, qualification
-    rate, offer rate, close rate), a monthly cash-collected projection,
-    cash-collected-per-day chart, funnel (scheduled → held → qualified →
-    offers → closed), recent reports.
+    rate, offer rate, close rate), a Cash breakdown panel (upfront /
+    installments / upsell), a monthly total-cash-collected projection,
+    cash-collected-per-day chart stacked by cash type, funnel (scheduled →
+    held → qualified → offers → closed), recent reports.
   - Both views filter by setter/closer and date range.
 
 There's no login. The dashboard is hidden only by its unguessable URL and

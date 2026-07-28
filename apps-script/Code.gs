@@ -32,7 +32,8 @@ var HEADERS = ["report_date", "setter_name", "hours_worked"]
 
 var CLOSER_METRIC_KEYS = [
   "meetings_scheduled", "meetings_held", "no_shows", "qualified_calls",
-  "offers_made", "deals_closed", "cash_collected"
+  "offers_made", "deals_closed", "cash_collected",
+  "cash_collected_installments", "upsell_cash_collected"
 ];
 
 var CLOSER_HEADERS = ["report_date", "closer_name", "hours_worked"]
@@ -137,6 +138,10 @@ function postCloserEodToDiscord_(body, isUpdate) {
     var showRate = pct_(num_(body.meetings_held), num_(body.meetings_scheduled));
     var qualRate = pct_(num_(body.qualified_calls), num_(body.meetings_held));
     var closeRate = pct_(num_(body.deals_closed), num_(body.offers_made));
+    var totalCash =
+      num_(body.cash_collected) +
+      num_(body.cash_collected_installments) +
+      num_(body.upsell_cash_collected);
 
     var fields = [
       {
@@ -154,7 +159,14 @@ function postCloserEodToDiscord_(body, isUpdate) {
         name: "💰 Offer & Close",
         value:
           num_(body.offers_made) + " offers · **" + num_(body.deals_closed) + " closed** (" +
-          closeRate + " close rate) · $" + num_(body.cash_collected).toLocaleString() + " collected",
+          closeRate + " close rate) · $" + totalCash.toLocaleString() + " total collected",
+      },
+      {
+        name: "💵 Cash breakdown",
+        value:
+          "$" + num_(body.cash_collected).toLocaleString() + " upfront · $" +
+          num_(body.cash_collected_installments).toLocaleString() + " installments · $" +
+          num_(body.upsell_cash_collected).toLocaleString() + " upsell",
       },
     ];
 
@@ -169,7 +181,7 @@ function postCloserEodToDiscord_(body, isUpdate) {
       title: (isUpdate ? "🔄 Closer EOD Updated — " : "📋 Closer EOD — ") + body.closer_name,
       description:
         body.report_date + "  ·  " + num_(body.hours_worked) + "h worked  ·  🎉 **$" +
-        num_(body.cash_collected).toLocaleString() + " collected**",
+        totalCash.toLocaleString() + " total collected**",
       color: 0x22c55e,
       fields: fields,
       timestamp: new Date().toISOString(),

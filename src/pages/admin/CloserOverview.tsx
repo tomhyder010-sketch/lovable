@@ -3,6 +3,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -24,6 +25,11 @@ import {
 } from "../../lib/metrics";
 import type { CloserEodReport } from "../../lib/closerEodFields";
 import { Button, DateRange, Kpi, Panel, Select } from "../../components/ui";
+
+const totalCash = (r: CloserEodReport) =>
+  Number(r.cash_collected ?? 0) +
+  Number(r.cash_collected_installments ?? 0) +
+  Number(r.upsell_cash_collected ?? 0);
 
 export default function CloserOverview() {
   const [from, setFrom] = useState(daysAgoISO(13));
@@ -86,7 +92,7 @@ export default function CloserOverview() {
       reportsForCloser.filter(
         (r) => r.report_date.slice(0, 7) === selectedMonth
       ),
-      (r) => Number(r.cash_collected ?? 0)
+      totalCash
     );
     const elapsedDays = isCurrent ? new Date().getDate() : totalDays;
     const dailyRate = elapsedDays > 0 ? cashSoFar / elapsedDays : 0;
@@ -106,13 +112,20 @@ export default function CloserOverview() {
   }, [reports]);
 
   const chartData = useMemo(() => {
-    const byDate = new Map<string, { date: string; cash: number }>();
+    const byDate = new Map<
+      string,
+      { date: string; Upfront: number; Installments: number; Upsell: number }
+    >();
     for (const r of reports) {
       const row = byDate.get(r.report_date) ?? {
         date: r.report_date.slice(5),
-        cash: 0,
+        Upfront: 0,
+        Installments: 0,
+        Upsell: 0,
       };
-      row.cash += Number(r.cash_collected ?? 0);
+      row.Upfront += Number(r.cash_collected ?? 0);
+      row.Installments += Number(r.cash_collected_installments ?? 0);
+      row.Upsell += Number(r.upsell_cash_collected ?? 0);
       byDate.set(r.report_date, row);
     }
     return [...byDate.values()];
@@ -182,10 +195,35 @@ export default function CloserOverview() {
           sub={`${fmtNum(totals.sum("offers_made"))} offers made`}
         />
         <Kpi
-          label="Cash collected"
-          value={fmtUsd(totals.sum("cash_collected"))}
+          label="Total cash collected"
+          value={fmtUsd(
+            totals.sum("cash_collected") +
+              totals.sum("cash_collected_installments") +
+              totals.sum("upsell_cash_collected")
+          )}
           sub={`${reports.length} report${reports.length === 1 ? "" : "s"}`}
         />
+      </div>
+
+      <div className="mt-6">
+        <Panel title="Cash breakdown">
+          <div className="grid grid-cols-3 gap-3 text-center">
+            {(
+              [
+                ["Upfront", totals.sum("cash_collected")],
+                ["Installments", totals.sum("cash_collected_installments")],
+                ["Upsell", totals.sum("upsell_cash_collected")],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="rounded-md bg-background/60 p-4">
+                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="mt-1 text-xl font-semibold tabular-nums">
+                  {fmtUsd(value)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Panel>
       </div>
 
       <div className="mt-6">
@@ -334,10 +372,23 @@ export default function CloserOverview() {
                       color: "var(--foreground)",
                     }}
                   />
+                  <Legend />
                   <Bar
-                    dataKey="cash"
-                    name="Cash collected"
+                    dataKey="Upfront"
+                    stackId="a"
                     fill="var(--chart-1)"
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="Installments"
+                    stackId="a"
+                    fill="var(--chart-2)"
+                    isAnimationActive={false}
+                  />
+                  <Bar
+                    dataKey="Upsell"
+                    stackId="a"
+                    fill="var(--chart-3)"
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -391,7 +442,9 @@ export default function CloserOverview() {
                     <th className="pb-2 pr-4 text-right font-medium">
                       Closed
                     </th>
-                    <th className="pb-2 pr-4 text-right font-medium">Cash</th>
+                    <th className="pb-2 pr-4 text-right font-medium">
+                      Total cash
+                    </th>
                     <th className="pb-2 font-medium">Notes</th>
                   </tr>
                 </thead>
@@ -418,7 +471,7 @@ export default function CloserOverview() {
                         {fmtNum(r.deals_closed)}
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">
-                        {fmtUsd(r.cash_collected)}
+                        {fmtUsd(totalCash(r))}
                       </td>
                       <td className="max-w-64 truncate py-2 text-muted-foreground">
                         {r.notes ?? ""}

@@ -72,7 +72,11 @@ export default function CloserEod() {
       qualificationRate: pct(metrics.qualified_calls, metrics.meetings_held),
       offerRate: pct(metrics.offers_made, metrics.qualified_calls),
       closeRate: pct(metrics.deals_closed, metrics.offers_made),
-      cashCollected: fmtUsd(metrics.cash_collected),
+      cashCollected: fmtUsd(
+        metrics.cash_collected +
+          metrics.cash_collected_installments +
+          metrics.upsell_cash_collected
+      ),
     }),
     [metrics]
   );
@@ -245,7 +249,7 @@ export default function CloserEod() {
                   ["Qualification rate", rates.qualificationRate],
                   ["Offer rate", rates.offerRate],
                   ["Close rate", rates.closeRate],
-                  ["Cash collected", rates.cashCollected],
+                  ["Total cash collected", rates.cashCollected],
                 ] as const
               ).map(([label, value]) => (
                 <div key={label} className="rounded-md bg-background/60 p-3">

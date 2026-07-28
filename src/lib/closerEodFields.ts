@@ -10,6 +10,8 @@ export const CLOSER_EOD_FIELDS: [key: string, label: string][] = [
   ["offers_made", "Offers made"],
   ["deals_closed", "Deals closed"],
   ["cash_collected", "Cash collected ($)"],
+  ["cash_collected_installments", "Cash collected — installments ($)"],
+  ["upsell_cash_collected", "Upsell cash collected ($)"],
 ];
 
 export const CLOSER_EOD_SECTIONS: { title: string; keys: string[] }[] = [
@@ -23,7 +25,13 @@ export const CLOSER_EOD_SECTIONS: { title: string; keys: string[] }[] = [
   },
   {
     title: "Offer & Close",
-    keys: ["offers_made", "deals_closed", "cash_collected"],
+    keys: [
+      "offers_made",
+      "deals_closed",
+      "cash_collected",
+      "cash_collected_installments",
+      "upsell_cash_collected",
+    ],
   },
 ];
 
