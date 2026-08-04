@@ -9,11 +9,14 @@
  *        Who has access: Anyone
  *   4. Copy the Web app URL (ends in /exec) — that's the backend URL.
  *
- * The script creates four tabs automatically:
+ * The script creates six tabs automatically:
  *   Reports       — one row per setter per day (re-submits update the row)
  *   Setters       — type your setters' names in column A (below the header)
  *   CloserReports — one row per closer per day (re-submits update the row)
  *   Closers       — type your closers' names in column A (below the header)
+ *   ClientReports — one row per client per day (re-submits update the row)
+ *   Clients       — names added via the dashboard "+ Add Client" button
+ *                   (or type directly in column A, below the header)
  */
 
 var METRIC_KEYS = [
@@ -38,6 +41,16 @@ var CLOSER_METRIC_KEYS = [
 
 var CLOSER_HEADERS = ["report_date", "closer_name", "hours_worked"]
   .concat(CLOSER_METRIC_KEYS)
+  .concat(["notes", "objections_heard", "submitted_at"]);
+
+var CLIENT_METRIC_KEYS = [
+  "new_leads_assigned", "leads_contacted", "leads_reached",
+  "quotes_booked", "quotes_held", "no_shows",
+  "deals_closed", "revenue_closed"
+];
+
+var CLIENT_HEADERS = ["report_date", "client_name", "setter_name", "hours_worked"]
+  .concat(CLIENT_METRIC_KEYS)
   .concat(["notes", "objections_heard", "submitted_at"]);
 
 // Discord channel webhook — posts a summary embed each time a setter or
@@ -198,6 +211,66 @@ function postCloserEodToDiscord_(body, isUpdate) {
   }
 }
 
+function postClientEodToDiscord_(body, isUpdate) {
+  if (!DISCORD_WEBHOOK_URL) return;
+  try {
+    var contactRate = pct_(num_(body.leads_contacted), num_(body.new_leads_assigned));
+    var reachRate = pct_(num_(body.leads_reached), num_(body.leads_contacted));
+    var bookingRate = pct_(num_(body.quotes_booked), num_(body.leads_reached));
+    var showRate = pct_(num_(body.quotes_held), num_(body.quotes_booked));
+    var closeRate = pct_(num_(body.deals_closed), num_(body.quotes_held));
+
+    var fields = [
+      {
+        name: "📋 Leads",
+        value:
+          num_(body.new_leads_assigned) + " assigned · " + num_(body.leads_contacted) +
+          " contacted (" + contactRate + ") · " + num_(body.leads_reached) +
+          " reached (" + reachRate + " of contacted)",
+      },
+      {
+        name: "📅 Booking",
+        value:
+          num_(body.quotes_booked) + " quotes booked (" + bookingRate + " of reached) · " +
+          num_(body.quotes_held) + " held (" + showRate + " show rate) · " +
+          num_(body.no_shows) + " no-shows",
+      },
+      {
+        name: "💰 Close",
+        value:
+          "**" + num_(body.deals_closed) + " closed** (" + closeRate + " close rate) · $" +
+          num_(body.revenue_closed).toLocaleString() + " revenue closed",
+      },
+    ];
+
+    if (body.objections_heard) {
+      fields.push({ name: "❗ Objections heard", value: String(body.objections_heard).slice(0, 1024) });
+    }
+    if (body.notes) {
+      fields.push({ name: "📝 Notes", value: String(body.notes).slice(0, 1024) });
+    }
+
+    var embed = {
+      title: (isUpdate ? "🔄 Client EOD Updated — " : "📋 Client EOD — ") + body.client_name,
+      description:
+        body.report_date + "  ·  " + (body.setter_name || "—") + "  ·  " +
+        num_(body.hours_worked) + "h worked  ·  🎉 **" + num_(body.deals_closed) + " deals closed**",
+      color: 0xf59e0b,
+      fields: fields,
+      timestamp: new Date().toISOString(),
+    };
+
+    UrlFetchApp.fetch(DISCORD_WEBHOOK_URL, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({ embeds: [embed] }),
+      muteHttpExceptions: true,
+    });
+  } catch (err) {
+    console.error("Discord post failed: " + err);
+  }
+}
+
 function getSheet_(name, headers) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(name);
@@ -266,6 +339,8 @@ function doGet() {
   var settersSheet = getSheet_("Setters", ["Name"]);
   var closerReportsSheet = getSheet_("CloserReports", CLOSER_HEADERS);
   var closersSheet = getSheet_("Closers", ["Name"]);
+  var clientReportsSheet = getSheet_("ClientReports", CLIENT_HEADERS);
+  var clientsSheet = getSheet_("Clients", ["Name"]);
 
   return json_({
     ok: true,
@@ -273,7 +348,24 @@ function doGet() {
     reports: readReports_(reportsSheet, HEADERS, "setter_name"),
     closers: readNames_(closersSheet),
     closerReports: readReports_(closerReportsSheet, CLOSER_HEADERS, "closer_name"),
+    clients: readNames_(clientsSheet),
+    clientReports: readReports_(clientReportsSheet, CLIENT_HEADERS, "client_name"),
   });
+}
+
+// Appends `name` to the Clients sheet unless a case-insensitive match
+// already exists — lets Tom pre-create a client from the dashboard before
+// any report is submitted for it.
+function addClient_(name) {
+  var trimmed = String(name || "").trim();
+  if (!trimmed) return { ok: false, error: "name required" };
+  var sheet = getSheet_("Clients", ["Name"]);
+  var existing = readNames_(sheet);
+  var alreadyExists = existing.some(function (n) {
+    return n.toLowerCase() === trimmed.toLowerCase();
+  });
+  if (!alreadyExists) sheet.appendRow([trimmed]);
+  return { ok: true };
 }
 
 // Upserts `body` into `sheet`, keyed by (report_date, nameField). Returns
@@ -318,21 +410,31 @@ function upsertReportRow_(sheet, headers, body, nameField) {
 function doPost(e) {
   try {
     var body = JSON.parse(e.postData.contents);
+
+    if (body.action === "add_client") {
+      return json_(addClient_(body.name));
+    }
+
     var isCloser = body.report_type === "closer";
-    var nameField = isCloser ? "closer_name" : "setter_name";
+    var isClient = body.report_type === "client";
+    var nameField = isClient ? "client_name" : isCloser ? "closer_name" : "setter_name";
 
     if (!body[nameField] || !body.report_date) {
       return json_({ ok: false, error: nameField + " and report_date required" });
     }
 
-    var sheet = isCloser
+    var sheet = isClient
+      ? getSheet_("ClientReports", CLIENT_HEADERS)
+      : isCloser
       ? getSheet_("CloserReports", CLOSER_HEADERS)
       : getSheet_("Reports", HEADERS);
-    var headers = isCloser ? CLOSER_HEADERS : HEADERS;
+    var headers = isClient ? CLIENT_HEADERS : isCloser ? CLOSER_HEADERS : HEADERS;
 
     var isUpdate = upsertReportRow_(sheet, headers, body, nameField);
 
-    if (isCloser) {
+    if (isClient) {
+      postClientEodToDiscord_(body, isUpdate);
+    } else if (isCloser) {
       postCloserEodToDiscord_(body, isUpdate);
     } else {
       postEodToDiscord_(body, isUpdate);

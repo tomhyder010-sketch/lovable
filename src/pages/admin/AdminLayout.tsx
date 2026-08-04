@@ -1,15 +1,22 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ClipboardList, HandCoins, PhoneOutgoing } from "lucide-react";
-import { CLOSER_FORM_PATH, DASHBOARD_PATH } from "../../lib/paths";
+import {
+  Building2,
+  ClipboardList,
+  HandCoins,
+  PhoneOutgoing,
+} from "lucide-react";
+import { CLIENT_FORM_PATH, CLOSER_FORM_PATH, DASHBOARD_PATH } from "../../lib/paths";
 
 const NAV = [
   { to: DASHBOARD_PATH, label: "Setter Analytics", icon: PhoneOutgoing },
   { to: `${DASHBOARD_PATH}/closers`, label: "Closer Analytics", icon: HandCoins },
+  { to: `${DASHBOARD_PATH}/clients`, label: "Clients", icon: Building2 },
 ];
 
 const FORM_LINKS = [
   { to: "/", label: "Setter EOD form" },
   { to: CLOSER_FORM_PATH, label: "Closer EOD form" },
+  { to: CLIENT_FORM_PATH, label: "Client EOD form" },
 ];
 
 export default function AdminLayout() {

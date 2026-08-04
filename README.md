@@ -22,8 +22,17 @@ Lovable, no Supabase, no logins.
     collected (installments), upsell cash collected
   - Notes + objections heard. Same upsert behavior as the setter form (one
     report per closer per day).
+- **`/#/client-eod`** — the client EOD form, for home improvement
+  appointment-setting clients (share this one with those setters).
+  Sections:
+  - **Leads:** ad leads assigned, leads contacted, leads reached
+  - **Booking:** quotes booked, quotes held (ran), no-shows / cancelled
+  - **Close:** deals closed, revenue closed ($)
+  - Setter picks the client from a dropdown (managed by Tom, see below),
+    plus their own name. Notes + objections heard. Same upsert behavior
+    (one report per client per day).
 - **`/#/hq-ss-2417`** — Tom's analytics (path defined in
-  [`src/lib/paths.ts`](src/lib/paths.ts)), with two views in the sidebar:
+  [`src/lib/paths.ts`](src/lib/paths.ts)), with views in the sidebar:
   - **Setter Analytics:** KPIs, a Rates panel (pickup rate, proposed rate,
     booking rate, email booking, LI accept rate, hiring application rate),
     meetings-booked-per-day chart stacked by channel, channel breakdown,
@@ -33,7 +42,13 @@ Lovable, no Supabase, no logins.
     installments / upsell), a monthly total-cash-collected projection,
     cash-collected-per-day chart stacked by cash type, funnel (scheduled →
     held → qualified → offers → closed), recent reports.
-  - Both views filter by setter/closer and date range.
+  - **Clients:** a separate roster from the setters/closers above, for
+    home improvement clients. "+ Add Client" creates a client (no report
+    needed first); clicking a client card opens its own EOD dashboard —
+    KPIs, a Rates panel (contact / reach / booking / show / close rate), a
+    contacted-vs-booked-vs-closed chart, and its recent reports — scoped to
+    just that client, with its own date range filter.
+  - Setter/Closer Analytics filter by setter/closer and date range.
 
 There's no login. The dashboard is hidden only by its unguessable URL and
 nothing on the setter/closer-facing forms links to it — keep that URL
@@ -47,10 +62,11 @@ The "database" is Tom's "Setter EOD Reports" Google Sheet with
 Anyone). The `/exec` URL is baked into `API_URL` in
 [`src/lib/api.ts`](src/lib/api.ts).
 
-The script auto-creates four tabs: **Reports** / **Setters** (setter form
-data + dropdown names) and **CloserReports** / **Closers** (closer form data
-+ dropdown names, same upsert-per-day behavior). All data lives in the
-Sheet.
+The script auto-creates six tabs: **Reports** / **Setters** (setter form
+data + dropdown names), **CloserReports** / **Closers** (closer form data
++ dropdown names, same upsert-per-day behavior), and **ClientReports** /
+**Clients** (client form data + the client roster, which the dashboard's
+"+ Add Client" button appends to directly). All data lives in the Sheet.
 
 If Code.gs changes, re-paste it in Apps Script and **Deploy → Manage
 deployments → edit (pencil) → Version: New version** so the same /exec URL
@@ -61,7 +77,10 @@ To change the setter metrics later, update `SETTER_EOD_FIELDS`/
 and `METRIC_KEYS` in `Code.gs`. To change the closer metrics, update
 `CLOSER_EOD_FIELDS`/`CLOSER_EOD_SECTIONS` in
 [`src/lib/closerEodFields.ts`](src/lib/closerEodFields.ts) and
-`CLOSER_METRIC_KEYS` in `Code.gs` (new columns are appended to the
+`CLOSER_METRIC_KEYS` in `Code.gs`. To change the client metrics, update
+`CLIENT_EOD_FIELDS`/`CLIENT_EOD_SECTIONS` in
+[`src/lib/clientEodFields.ts`](src/lib/clientEodFields.ts) and
+`CLIENT_METRIC_KEYS` in `Code.gs` (new columns are appended to the
 respective sheet's header).
 
 ## Run locally

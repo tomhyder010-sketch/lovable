@@ -6,3 +6,7 @@ export const DASHBOARD_PATH = "/hq-ss-2417";
 
 // Public, unauthenticated entry form for closers (mirrors "/" for setters).
 export const CLOSER_FORM_PATH = "/closer";
+
+// Public, unauthenticated entry form for home-improvement client EOD
+// reports (mirrors "/" for setters and "/closer" for closers).
+export const CLIENT_FORM_PATH = "/client-eod";

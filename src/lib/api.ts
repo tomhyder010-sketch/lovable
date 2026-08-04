@@ -1,5 +1,6 @@
 import type { SetterEodReport } from "./setterEodFields";
 import type { CloserEodReport } from "./closerEodFields";
+import type { ClientEodReport } from "./clientEodFields";
 
 // The Google Apps Script web-app URL (ends in /exec) — the script lives in
 // Tom's "Setter EOD Reports" Google Sheet; see ../apps-script/.
@@ -18,6 +19,8 @@ export type AllData = {
   reports: SetterEodReport[];
   closers: string[];
   closerReports: CloserEodReport[];
+  clients: string[];
+  clientReports: ClientEodReport[];
 };
 
 // Google Sheets turns date strings into Date cells, which come back as long
@@ -50,11 +53,19 @@ export async function fetchAll(): Promise<AllData> {
       report_date: toISODate(r.report_date),
     })
   );
+  const clientReports = (data.clientReports ?? []).map(
+    (r: ClientEodReport) => ({
+      ...r,
+      report_date: toISODate(r.report_date),
+    })
+  );
   return {
     setters: data.setters ?? [],
     reports,
     closers: data.closers ?? [],
     closerReports,
+    clients: data.clients ?? [],
+    clientReports,
   };
 }
 
@@ -69,6 +80,20 @@ export async function submitReport(
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Backend returned ${res.status}`);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "Backend error");
+}
+
+// Adds a new client name to the Clients sheet (no-op if it already exists,
+// case-insensitive) — lets Tom pre-create a client before any report is
+// submitted for it.
+export async function addClient(name: string): Promise<void> {
+  const res = await fetch(apiUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "add_client", name }),
   });
   if (!res.ok) throw new Error(`Backend returned ${res.status}`);
   const data = await res.json();
