@@ -44,7 +44,7 @@ var CLOSER_HEADERS = ["report_date", "closer_name", "hours_worked"]
   .concat(["notes", "objections_heard", "submitted_at"]);
 
 var CLIENT_METRIC_KEYS = [
-  "new_leads_assigned", "leads_contacted", "leads_reached",
+  "leads_contacted", "leads_reached",
   "quotes_booked", "quotes_held", "no_shows",
   "deals_closed", "revenue_closed"
 ];
@@ -214,7 +214,6 @@ function postCloserEodToDiscord_(body, isUpdate) {
 function postClientEodToDiscord_(body, isUpdate) {
   if (!DISCORD_WEBHOOK_URL) return;
   try {
-    var contactRate = pct_(num_(body.leads_contacted), num_(body.new_leads_assigned));
     var reachRate = pct_(num_(body.leads_reached), num_(body.leads_contacted));
     var bookingRate = pct_(num_(body.quotes_booked), num_(body.leads_reached));
     var showRate = pct_(num_(body.quotes_held), num_(body.quotes_booked));
@@ -224,8 +223,7 @@ function postClientEodToDiscord_(body, isUpdate) {
       {
         name: "📋 Leads",
         value:
-          num_(body.new_leads_assigned) + " assigned · " + num_(body.leads_contacted) +
-          " contacted (" + contactRate + ") · " + num_(body.leads_reached) +
+          num_(body.leads_contacted) + " contacted · " + num_(body.leads_reached) +
           " reached (" + reachRate + " of contacted)",
       },
       {

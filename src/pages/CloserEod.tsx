@@ -25,7 +25,7 @@ export default function CloserEod() {
   const [reports, setReports] = useState<CloserEodReport[]>([]);
   const [closerName, setCloserName] = useState("");
   const [date, setDate] = useState(todayISO());
-  const [hours, setHours] = useState(8);
+  const [hours, setHours] = useState(0);
   const [metrics, setMetrics] = useState<Record<string, number>>(
     emptyCloserMetrics()
   );

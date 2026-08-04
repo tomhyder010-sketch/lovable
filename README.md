@@ -22,14 +22,17 @@ Lovable, no Supabase, no logins.
     collected (installments), upsell cash collected
   - Notes + objections heard. Same upsert behavior as the setter form (one
     report per closer per day).
-- **`/#/client-eod`** — the client EOD form, for home improvement
-  appointment-setting clients (share this one with those setters).
-  Sections:
-  - **Leads:** ad leads assigned, leads contacted, leads reached
+- **`/#/client-eod/:client`** — the client EOD form, for home improvement
+  appointment-setting clients. Since setters are hired per client, give
+  each setter their own link with the client pre-filled (no dropdown to
+  pick wrong) — copy it from the client's row on the Clients Analytics
+  page. The bare **`/#/client-eod`** (no client in the URL) still works as
+  a fallback with a dropdown, for one-off cases. Sections:
+  - **Leads:** leads contacted, leads reached — one pool covering ad
+    leads, old leads, and reactivations; not split by source.
   - **Booking:** quotes booked, quotes held (ran), no-shows / cancelled
   - **Close:** deals closed, revenue closed ($)
-  - Setter picks the client from a dropdown (managed by Tom, see below),
-    plus their own name. Notes + objections heard. Same upsert behavior
+  - Setter's own name, notes + objections heard. Same upsert behavior
     (one report per client per day).
 - **`/#/hq-ss-2417`** — Tom's analytics (path defined in
   [`src/lib/paths.ts`](src/lib/paths.ts)), with views in the sidebar:
@@ -43,12 +46,16 @@ Lovable, no Supabase, no logins.
     cash-collected-per-day chart stacked by cash type, funnel (scheduled →
     held → qualified → offers → closed), recent reports.
   - **Clients:** a separate roster from the setters/closers above, for
-    home improvement clients. "+ Add Client" creates a client (no report
-    needed first); clicking a client card opens its own EOD dashboard —
-    KPIs, a Rates panel (contact / reach / booking / show / close rate), a
-    contacted-vs-booked-vs-closed chart, and its recent reports — scoped to
-    just that client, with its own date range filter.
-  - Setter/Closer Analytics filter by setter/closer and date range.
+    home improvement clients. Same layout as Setter/Closer Analytics — a
+    client dropdown ("All clients" or one specific client) plus date
+    range, KPIs, a Rates panel (reach / booking / show / close rate), a
+    contacted-vs-booked-vs-closed chart, and recent reports. "+ Add
+    Client" (next to the dropdown) creates a client with no report
+    needed first. Pick a specific client and "Copy \<client\>'s setter
+    link" copies that client's pre-filled `/#/client-eod/:client` link to
+    hand to their setter.
+  - All three Analytics views filter by setter/closer/client and date
+    range.
 
 There's no login. The dashboard is hidden only by its unguessable URL and
 nothing on the setter/closer-facing forms links to it — keep that URL

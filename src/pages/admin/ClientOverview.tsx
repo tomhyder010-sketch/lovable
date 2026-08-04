@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
 import {
   Bar,
   BarChart,
@@ -10,8 +9,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChevronLeft } from "lucide-react";
-import { fetchAll, isConfigured } from "../../lib/api";
+import { Copy, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { addClient, fetchAll, isConfigured } from "../../lib/api";
 import {
   daysAgoISO,
   fmtNum,
@@ -21,43 +21,74 @@ import {
   todayISO,
 } from "../../lib/metrics";
 import type { ClientEodReport } from "../../lib/clientEodFields";
-import { DateRange, Kpi, Panel } from "../../components/ui";
-import { DASHBOARD_PATH } from "../../lib/paths";
+import { CLIENT_FORM_PATH } from "../../lib/paths";
+import { Button, DateRange, Input, Kpi, Panel, Select } from "../../components/ui";
 
 export default function ClientOverview() {
-  const { client } = useParams<{ client: string }>();
-  const clientName = decodeURIComponent(client ?? "");
-
   const [from, setFrom] = useState(daysAgoISO(13));
   const [to, setTo] = useState(todayISO());
+  const [clientName, setClientName] = useState("all");
+  const [clients, setClients] = useState<string[]>([]);
   const [allReports, setAllReports] = useState<ClientEodReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [newClient, setNewClient] = useState("");
+  const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     if (!isConfigured()) {
       setLoading(false);
       return;
     }
     fetchAll()
       .then((data) => {
-        setAllReports(
-          data.clientReports.filter((r) => r.client_name === clientName)
-        );
+        setClients(data.clients);
+        setAllReports(data.clientReports);
         setLoading(false);
       })
       .catch((e) => {
         setLoadError(String(e.message || e));
         setLoading(false);
       });
-  }, [clientName]);
+  };
+
+  useEffect(load, []);
+
+  const submitAdd = async () => {
+    const trimmed = newClient.trim();
+    if (!trimmed) return;
+    setAdding(true);
+    try {
+      await addClient(trimmed);
+      toast.success(`Added ${trimmed}.`);
+      setNewClient("");
+      load();
+    } catch (e) {
+      toast.error(String((e as Error).message || e));
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const copySetterLink = () => {
+    const url = `${window.location.origin}${window.location.pathname}#${CLIENT_FORM_PATH}/${encodeURIComponent(
+      clientName
+    )}`;
+    navigator.clipboard.writeText(url);
+    toast.success("Setter link copied — this client is pre-selected, no dropdown for them to pick wrong.");
+  };
 
   const reports = useMemo(
     () =>
       allReports
-        .filter((r) => r.report_date >= from && r.report_date <= to)
+        .filter(
+          (r) =>
+            r.report_date >= from &&
+            r.report_date <= to &&
+            (clientName === "all" || r.client_name === clientName)
+        )
         .sort((a, b) => a.report_date.localeCompare(b.report_date)),
-    [allReports, from, to]
+    [allReports, from, to, clientName]
   );
 
   const totals = useMemo(() => {
@@ -87,28 +118,59 @@ export default function ClientOverview() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-8">
-      <Link
-        to={`${DASHBOARD_PATH}/clients`}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ChevronLeft className="h-4 w-4" /> All clients
-      </Link>
-
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{clientName}</h1>
+          <h1 className="text-2xl font-semibold">Client analytics</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ad leads, quotes, and closes for this client.
+            Ad leads, quotes, and closes per home improvement client.
           </p>
         </div>
-        <DateRange
-          from={from}
-          to={to}
-          onChange={(f, t) => {
-            setFrom(f);
-            setTo(t);
+        <div className="flex flex-wrap items-center gap-3">
+          <Select
+            className="h-8 w-40 py-0 text-sm"
+            value={clientName}
+            onChange={(e) => setClientName(e.target.value)}
+          >
+            <option value="all">All clients</option>
+            {clients.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+          <DateRange
+            from={from}
+            to={to}
+            onChange={(f, t) => {
+              setFrom(f);
+              setTo(t);
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Input
+          value={newClient}
+          onChange={(e) => setNewClient(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submitAdd();
           }}
+          placeholder="New client name"
+          className="h-8 max-w-56 py-0 text-sm"
         />
+        <Button
+          size="sm"
+          onClick={submitAdd}
+          disabled={adding || !newClient.trim()}
+        >
+          <Plus className="h-4 w-4" /> Add Client
+        </Button>
+        {clientName !== "all" && (
+          <Button variant="outline" size="sm" onClick={copySetterLink}>
+            <Copy className="h-4 w-4" /> Copy {clientName}'s setter link
+          </Button>
+        )}
       </div>
 
       {!isConfigured() && (
@@ -121,12 +183,17 @@ export default function ClientOverview() {
           Couldn't reach the Google Sheet: {loadError}
         </div>
       )}
+      {isConfigured() && !loading && clients.length === 0 && (
+        <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+          No clients yet — add one above to get started.
+        </div>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
           label="Leads contacted"
           value={fmtNum(totals.sum("leads_contacted"))}
-          sub={`${fmtNum(totals.sum("new_leads_assigned"))} assigned`}
+          sub={`${fmtNum(totals.sum("leads_reached"))} reached`}
         />
         <Kpi
           label="Quotes booked"
@@ -147,17 +214,9 @@ export default function ClientOverview() {
 
       <div className="mt-6">
         <Panel title="Rates">
-          <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
             {(
               [
-                [
-                  "Contact rate",
-                  pct(
-                    totals.sum("leads_contacted"),
-                    totals.sum("new_leads_assigned")
-                  ),
-                  "contacted ÷ assigned",
-                ],
                 [
                   "Reach rate",
                   pct(totals.sum("leads_reached"), totals.sum("leads_contacted")),
@@ -259,6 +318,7 @@ export default function ClientOverview() {
                 <thead>
                   <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
                     <th className="pb-2 pr-4 font-medium">Date</th>
+                    <th className="pb-2 pr-4 font-medium">Client</th>
                     <th className="pb-2 pr-4 font-medium">Setter</th>
                     <th className="pb-2 pr-4 text-right font-medium">
                       Contacted
@@ -285,6 +345,7 @@ export default function ClientOverview() {
                       <td className="py-2 pr-4 whitespace-nowrap">
                         {r.report_date}
                       </td>
+                      <td className="py-2 pr-4">{r.client_name}</td>
                       <td className="py-2 pr-4">{r.setter_name}</td>
                       <td className="py-2 pr-4 text-right tabular-nums">
                         {fmtNum(r.leads_contacted)}

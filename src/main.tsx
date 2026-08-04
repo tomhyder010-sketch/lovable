@@ -9,7 +9,6 @@ import ClientEod from "./pages/ClientEod";
 import AdminLayout from "./pages/admin/AdminLayout";
 import SetterOverview from "./pages/admin/SetterOverview";
 import CloserOverview from "./pages/admin/CloserOverview";
-import ClientsList from "./pages/admin/ClientsList";
 import ClientOverview from "./pages/admin/ClientOverview";
 
 import { CLIENT_FORM_PATH, CLOSER_FORM_PATH, DASHBOARD_PATH } from "./lib/paths";
@@ -21,14 +20,14 @@ const router = createHashRouter([
   { path: "/", element: <SetterEod /> },
   { path: CLOSER_FORM_PATH, element: <CloserEod /> },
   { path: CLIENT_FORM_PATH, element: <ClientEod /> },
+  { path: `${CLIENT_FORM_PATH}/:client`, element: <ClientEod /> },
   {
     path: DASHBOARD_PATH,
     element: <AdminLayout />,
     children: [
       { index: true, element: <SetterOverview /> },
       { path: "closers", element: <CloserOverview /> },
-      { path: "clients", element: <ClientsList /> },
-      { path: "clients/:client", element: <ClientOverview /> },
+      { path: "clients", element: <ClientOverview /> },
     ],
   },
   { path: "*", element: <SetterEod /> },

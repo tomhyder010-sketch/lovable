@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { fetchAll, isConfigured, submitReport } from "../lib/api";
 import { pct, todayISO } from "../lib/metrics";
@@ -21,12 +22,18 @@ const labelFor = (key: string) =>
   CLIENT_EOD_FIELDS.find(([k]) => k === key)?.[1] ?? key;
 
 export default function ClientEod() {
+  // When shared as /client-eod/:client, the client is locked from the URL
+  // (Tom hands each setter their own client's link) so there's no dropdown
+  // to pick wrong. Without the param, it falls back to a plain dropdown.
+  const { client: clientParam } = useParams<{ client?: string }>();
+  const lockedClient = clientParam ? decodeURIComponent(clientParam) : null;
+
   const [clients, setClients] = useState<string[]>([]);
   const [reports, setReports] = useState<ClientEodReport[]>([]);
-  const [clientName, setClientName] = useState("");
+  const [clientName, setClientName] = useState(lockedClient ?? "");
   const [setterName, setSetterName] = useState("");
   const [date, setDate] = useState(todayISO());
-  const [hours, setHours] = useState(8);
+  const [hours, setHours] = useState(0);
   const [metrics, setMetrics] = useState<Record<string, number>>(
     emptyClientMetrics()
   );
@@ -70,7 +77,6 @@ export default function ClientEod() {
 
   const rates = useMemo(
     () => ({
-      contactRate: pct(metrics.leads_contacted, metrics.new_leads_assigned),
       reachRate: pct(metrics.leads_reached, metrics.leads_contacted),
       bookingRate: pct(metrics.quotes_booked, metrics.leads_reached),
       showRate: pct(metrics.quotes_held, metrics.quotes_booked),
@@ -135,22 +141,28 @@ export default function ClientEod() {
         <div className="mt-6 grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>Client</Label>
-            <Select
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-            >
-              <option value="" disabled>
-                Pick a client
-              </option>
-              {clients.map((name) => (
-                <option key={name} value={name}>
-                  {name}
+            {lockedClient ? (
+              <div className="flex h-10 items-center rounded-md border border-input bg-muted/40 px-3 text-sm font-medium">
+                {lockedClient}
+              </div>
+            ) : (
+              <Select
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+              >
+                <option value="" disabled>
+                  Pick a client
                 </option>
-              ))}
-              {clients.length === 0 && (
-                <option disabled>No clients yet — ask Tom</option>
-              )}
-            </Select>
+                {clients.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+                {clients.length === 0 && (
+                  <option disabled>No clients yet — ask Tom</option>
+                )}
+              </Select>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="date">Date</Label>
@@ -250,10 +262,9 @@ export default function ClientEod() {
         {submitted && (
           <section className="mt-6 rounded-lg border border-primary/30 bg-primary/10 p-4">
             <h3 className="text-sm font-semibold">Day's rates</h3>
-            <div className="mt-3 grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
               {(
                 [
-                  ["Contact rate", rates.contactRate],
                   ["Reach rate", rates.reachRate],
                   ["Booking rate", rates.bookingRate],
                   ["Show rate", rates.showRate],

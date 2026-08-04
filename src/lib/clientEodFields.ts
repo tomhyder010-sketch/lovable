@@ -1,7 +1,8 @@
-// Metric columns on the ClientReports sheet, in display order.
+// Metric columns on the ClientReports sheet, in display order. Leads are
+// tracked as one pool (ad leads, old leads, and reactivations all mixed
+// together) rather than split by source — the setter just logs activity.
 export const CLIENT_EOD_FIELDS: [key: string, label: string][] = [
   // Leads
-  ["new_leads_assigned", "Ad leads assigned"],
   ["leads_contacted", "Leads contacted"],
   ["leads_reached", "Leads reached (spoke with)"],
   // Booking
@@ -16,7 +17,7 @@ export const CLIENT_EOD_FIELDS: [key: string, label: string][] = [
 export const CLIENT_EOD_SECTIONS: { title: string; keys: string[] }[] = [
   {
     title: "Leads",
-    keys: ["new_leads_assigned", "leads_contacted", "leads_reached"],
+    keys: ["leads_contacted", "leads_reached"],
   },
   {
     title: "Booking",

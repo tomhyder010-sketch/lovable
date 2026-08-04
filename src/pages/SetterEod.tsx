@@ -25,7 +25,7 @@ export default function SetterEod() {
   const [reports, setReports] = useState<SetterEodReport[]>([]);
   const [setterName, setSetterName] = useState("");
   const [date, setDate] = useState(todayISO());
-  const [hours, setHours] = useState(8);
+  const [hours, setHours] = useState(0);
   const [metrics, setMetrics] = useState<Record<string, number>>(
     emptySetterMetrics()
   );
